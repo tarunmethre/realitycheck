@@ -1,0 +1,15 @@
+name: Bug report
+description: Provide the reproduction steps and expected and actual behavior.
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Provide the reproduction steps and expected and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment and supporting evidence
+      description: Include versions and commands when relevant. Remove sensitive information.

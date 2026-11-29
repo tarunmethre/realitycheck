@@ -1,92 +1,81 @@
-# RealityCheck
+<p align="center">
+  <img src="docs/assets/wordmark.svg" alt="RealityCheck" width="290">
+</p>
 
-**Beyond code. Verify functionality.**
+# Your app looks finished. Does it actually work?
 
-A local-first static analyzer for web applications that look complete but contain inactive controls, placeholder logic or misleading data. RealityCheck reports the source location, the behavior its analyzer observed and a suggested fix. It runs without AI credentials or a cloud service.
+RealityCheck is an MIT-licensed, local-first tool for finding incomplete functionality in JavaScript and TypeScript applications. Its CLI reports evidence for empty handlers, hardcoded analytics, placeholder links, swallowed exceptions and explicit implementation stubs. The dashboard lets you inspect findings, run RealityCheck's own tests and compare saved audits.
 
-## Install from source
+![RealityCheck displaying the deliberately broken React example after a real static audit](docs/assets/dashboard-overview.png)
 
-Use Node.js 22.12 or newer on an LTS release line and pnpm 11.25.0.
+## Quick start
+
+Use Node.js 22.12+ on an LTS release line and pnpm 11.25.0. From a checkout or extracted source archive, run:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
-pnpm realitycheck --help
 pnpm realitycheck scan examples/broken-react-app
-pnpm realitycheck scan examples/working-react-app
+pnpm realitycheck dashboard --root .
 ```
 
-The broken example includes one deliberate instance of each built-in rule. The working example persists transactions in browser storage, renders their actual total and generates CSV from the saved records. To open either app, run `pnpm --filter broken-react-app dev` or `pnpm --filter working-react-app dev` and use the URL Vite prints.
+Open the loopback address printed by the dashboard command. Select **New audit** and choose **Broken React example** for a reproducible walkthrough. The deliberately broken example produces five findings, while the comparison React app produces zero with the default rules.
 
-## Commands
+## CLI and dashboard
 
-| Command                      | Purpose                                           |
-| ---------------------------- | ------------------------------------------------- |
-| `realitycheck init`          | Create a config in the current directory          |
-| `realitycheck scan [target]` | Scan a JavaScript or TypeScript file or directory |
-| `realitycheck rules`         | List bundled rules                                |
-| `realitycheck explain RC001` | Show one rule's criteria and remediation          |
-| `realitycheck doctor`        | Validate the local config and rule IDs            |
+| Command                                                       | Purpose                                                              |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `pnpm realitycheck scan ./src --ci`                           | Scan a file or subtree and fail CI on emitted high-severity findings |
+| `pnpm realitycheck scan . --format sarif`                     | Write SARIF to stdout                                                |
+| `pnpm realitycheck audit http://127.0.0.1:5173`               | Passively observe a local application in Chromium                    |
+| `pnpm realitycheck verify contract.yaml --allow-interactions` | Execute a local functionality contract                               |
+| `pnpm realitycheck dashboard --root .`                        | Launch the built local reporting workspace                           |
+| `pnpm realitycheck benchmark`                                 | Measure the labeled static fixtures                                  |
+| `pnpm realitycheck rules`                                     | List installed detection rules                                       |
+| `pnpm realitycheck explain RC001`                             | Open a rule's criteria and remediation                               |
+| `pnpm realitycheck init` / `doctor`                           | Create or validate configuration                                     |
 
-In the source checkout, call these commands through `pnpm realitycheck`. Run the built executable directly to keep package-manager script banners out of machine-readable stdout.
+For machine-readable stdout, call `node packages/cli/dist/index.js scan . --format json` directly. The dashboard imports this version 1 JSON, exports JSON and portable HTML, and provides searchable findings with rule, evidence and source location. Scans run under the directory authorized at launch. Its **Test results** workspace runs the repository's Vitest suites and normalizes actual machine-readable runner output.
 
-```sh
-node packages/cli/dist/index.js scan /path/to/project/src --format json
-node packages/cli/dist/index.js scan /path/to/project --format sarif --ci
-node packages/cli/dist/index.js scan /path/to/project --format html --output ./reports
+![Actual Vitest execution in the RealityCheck test results workspace](docs/assets/dashboard-tests.png)
+
+## Evidence and coverage
+
+| Rule  | Observation                                                              |
+| ----- | ------------------------------------------------------------------------ |
+| RC001 | An interactive JSX event resolves to a local callback with an empty body |
+| RC002 | An analytics identifier displayed in JSX resolves to hardcoded data      |
+| RC005 | A JSX link has an empty href or bare fragment                            |
+| RC008 | A catch block has no statements or recognized suppression comment        |
+| RC010 | A function always throws an explicit implementation-placeholder error    |
+
+Confirmed static findings establish a source property. Runtime behavior needs an executed assertion tied to the desired outcome. RealityCheck's browser suite verifies the dashboard itself. JSON and YAML contracts can verify local DOM changes, reload persistence and downloads with explicit interaction authorization.
+
+RealityBench runs ten labeled rule–fixture pairs through the production rule implementations. These small fixtures measure regression behavior for known patterns. See [methodology](docs/benchmarking.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  CLI --> Core[Core scanner]
+  UI[React dashboard] --> Server[Loopback server]
+  Server --> Core
+  Server --> Vitest
+  Server --> Runtime[Playwright runtime]
+  CLI --> Runtime
+  Server --> History[Local JSON records]
+  Core --> Parser[Babel parser]
+  Core --> Rules[Detection rules]
+  CLI --> Reporters
+  Server --> Reporters
 ```
 
-Scan filters include `--severity` and `--confidence` as minimum levels, `--rules RC001,RC005`, repeatable `--exclude`, and `--include-tests`. Exit codes are 0 for a completed scan below threshold, 1 for an emitted finding at or above `--fail-on`, and 2 for command, configuration or execution errors. `--ci` supplies a default threshold of high. Skipped source files are listed under diagnostics. Plain output is the default. Reports go to stdout, with save messages on stderr. Existing report files are protected from overwrites.
+React examples are tested. Next.js and Express manifests are recognized, with framework-specific route semantics still planned. See [architecture](ARCHITECTURE.md) and [limitations](docs/limitations.md).
 
-## Rules
+## Documentation
 
-| Rule  | Evidence                                                                                    | Status                    |
-| ----- | ------------------------------------------------------------------------------------------- | ------------------------- |
-| RC001 | An interactive JSX event resolves to a locally defined empty callback                       | Confirmed source behavior |
-| RC002 | A dashboard-like identifier displayed in JSX resolves to a numeric, array or object literal | Suspected                 |
-| RC005 | An identifiable JSX link uses an empty href or bare fragment without a declared handler     | Suspected                 |
-| RC008 | An empty catch block has no recognized intentional suppression comment                      | Suspected                 |
-| RC010 | A function body unconditionally throws an explicit implementation-placeholder error         | Confirmed source behavior |
-
-Confirmed static findings describe observable source behavior. They do not establish the application's runtime outcome. A clean report means the selected rules found no matching patterns in the files that parsed.
-
-An empty save handler, for example, produces `RC001` with the source path, one-based line and column, and evidence that the event resolves to an empty body.
-
-## Configuration
-
-The nearest ancestor containing `realitycheck.config.json`, a package manifest or a Git repository marker establishes the project root. Include and exclude globs are relative to that directory. `scan ./src` limits traversal to that subtree. The scanner respects scoped `.gitignore` files, skips symbolic links and generated directories, and normally excludes tests and fixtures. An explicit include glob or `--include-tests` opts in to test sources while preserving Git ignore and generated-directory exclusions.
-
-```json
-{
-  "framework": "auto",
-  "include": ["src/**/*"],
-  "exclude": ["**/*.generated.ts"],
-  "maxFileBytes": 1000000,
-  "concurrency": 8,
-  "rules": {
-    "RC005": "off",
-    "RC002": "warn"
-  },
-  "report": { "format": "json", "outputDir": "reports" }
-}
-```
-
-Omitted options use defaults. CLI formats override the config format, CLI exclusions append to the config list, and CLI rule selection intersects with enabled rules. A rule may be `off`, `warn` (medium), `error` (high), or an object with `level` and `options`. Use bare `--output` to opt into the configured project-relative output directory, or provide an explicit directory.
-
-## Reports
-
-Terminal, JSON, Markdown, portable HTML and SARIF are available. JSON schema version 1 has the following top-level keys.
-
-- `schemaVersion` is the integer 1.
-- `framework` is `react`, `next`, `express` or `vanilla`. It records the manifest classification or configured override.
-- `findings` holds stable location-based IDs, rule metadata, certainty, evidence and recommendations. Line and column are one-based.
-- `diagnostics` lists skipped files and reasons.
-- `statistics` records discovered, scanned and skipped sources and wall-clock duration in milliseconds. Excluded files do not count as discovered.
-
-## Scope and limitations
-
-The initial milestone implements static JSX rules and JavaScript/TypeScript AST rules. React examples are tested. Next.js and Express manifest recognition is available, with framework-specific route semantics pending. JSX linking is intra-file and does not resolve arbitrary imported callbacks or project routes. Literal analytics detection is intentionally narrow. Reports use source locations and generated evidence without including raw source snippets by default.
-
-Playwright auditing, runtime contracts, the interactive dashboard and RealityBench remain on the roadmap. See [architecture](ARCHITECTURE.md), [progress](PROGRESS.md), and [contributing](CONTRIBUTING.md).
-
-[MIT License](LICENSE)
+- [Installation](docs/installation.md) · [Getting started](docs/getting-started.md) · [CLI reference](docs/cli-reference.md) · [Configuration](docs/configuration.md)
+- [Dashboard](docs/dashboard.md) · [Test results](docs/test-results.md) · [Detection rules](docs/detection-rules.md) · [Evidence model](docs/evidence-model.md)
+- [Runtime verification](docs/runtime-verification.md) · [Functionality contracts](docs/functionality-contracts.md) · [Benchmarking](docs/benchmarking.md)
+- [Custom rules](docs/custom-rules.md) · [AI agent skill](docs/ai-agent-integration.md) · [Troubleshooting](docs/troubleshooting.md) · [Release process](docs/releasing.md)
+- [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

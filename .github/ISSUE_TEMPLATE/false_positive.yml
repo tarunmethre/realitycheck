@@ -1,0 +1,15 @@
+name: False positive
+description: Include the rule ID, expected classification and a minimal sanitized source snippet.
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Include the rule ID, expected classification and a minimal sanitized source snippet.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment and supporting evidence
+      description: Include versions and commands when relevant. Remove sensitive information.

@@ -1,6 +1,7 @@
 # Roadmap
 
-1. Expand static coverage with service, form, authentication and route rules plus framework adapters.
-2. Run origin-scoped Playwright contracts with explicit interaction authorization and correlate their evidence with source findings.
-3. Build the React report viewer and a ground-truth benchmark with positive and negative cases.
-4. Add versioning automation, release validation and documentation for the public package registry.
+1. Expand static coverage with service, form, authentication and route rules plus formal framework adapters.
+2. Add a catalog of reusable application contracts, new-session persistence and runtime/static evidence linking.
+3. Expand RealityBench with held-out application fixtures and cover more operational false positives.
+4. Add a centralized evidence viewer for explicitly retained artifacts with redaction controls.
+5. Validate the public repository and npm naming, add release versioning and enable maintainer-authorized publication.

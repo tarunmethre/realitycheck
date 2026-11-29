@@ -1,0 +1,12 @@
+name: Profile value persists after reload
+url: http://127.0.0.1:3000/profile
+steps:
+  - action: fill
+    selector: '[name="displayName"]'
+    value: Example Tester
+  - action: click
+    selector: '[data-testid="save-profile"]'
+  - action: reload
+  - assert: inputValue
+    selector: '[name="displayName"]'
+    equals: Example Tester

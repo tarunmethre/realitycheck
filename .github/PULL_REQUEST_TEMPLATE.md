@@ -1,7 +1,11 @@
 ## Summary
 
-Describe the behavior change and which rule or command it affects.
+Describe the behavior addressed and affected package or screen.
 
 ## Verification
 
-List the checks you ran and the positive and negative cases you exercised.
+List the commands, outcomes and evidence. Include a positive and negative case for detector changes. Describe any behavior that remains unverified.
+
+## Documentation
+
+Link to the documentation updated for user-facing changes.
