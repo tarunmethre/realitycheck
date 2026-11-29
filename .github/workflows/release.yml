@@ -17,7 +17,7 @@ jobs:
       - run: pnpm package:check
         env:
           REALITYCHECK_PACK_DIR: release-archives
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: realitycheck-packages
           path: release-archives/*.tgz
