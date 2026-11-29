@@ -84,7 +84,10 @@ async function readLocal(
   }
 }
 
-export async function findProjectRoot(start: string): Promise<string> {
+export async function findProjectRoot(
+  start: string,
+  boundary?: string,
+): Promise<string> {
   let current = start;
   for (;;) {
     for (const marker of [configName, ".git", "package.json"]) {
@@ -104,7 +107,7 @@ export async function findProjectRoot(start: string): Promise<string> {
       }
     }
     const parent = dirname(current);
-    if (parent === current) return start;
+    if (current === boundary || parent === current) return start;
     current = parent;
   }
 }
@@ -256,6 +259,8 @@ export interface ScanOptions {
   exclude?: string[];
   ruleIds?: string[];
   customRules?: readonly DetectionRule[];
+  boundary?: string;
+  onProgress?: (scanned: number, skipped: number) => void;
 }
 
 export async function scan(
@@ -275,6 +280,7 @@ export async function scan(
   }
   const root = await findProjectRoot(
     targetInfo.isDirectory() ? target : dirname(target),
+    options.boundary,
   );
   const config = configSchema.parse(options.config ?? (await loadConfig(root)));
   config.exclude.push(...(options.exclude ?? []));
@@ -300,7 +306,13 @@ export async function scan(
     framework,
     findings: [],
     diagnostics: [],
-    statistics: { discovered: 0, scanned: 0, skipped: 0, durationMs: 0 },
+    statistics: {
+      discovered: 0,
+      scanned: 0,
+      skipped: 0,
+      durationMs: 0,
+      ruleExecutions: 0,
+    },
   };
 
   async function analyze(path: string) {
@@ -339,6 +351,8 @@ export async function scan(
           : level === "warn"
             ? "medium"
             : rule.severity;
+      result.statistics.ruleExecutions =
+        (result.statistics.ruleExecutions ?? 0) + 1;
       result.findings.push(
         ...runRule(
           rule,
@@ -361,10 +375,15 @@ export async function scan(
     batch.push(analyze(path));
     if (batch.length === config.concurrency) {
       await Promise.all(batch);
+      options.onProgress?.(
+        result.statistics.scanned,
+        result.statistics.skipped,
+      );
       batch = [];
     }
   }
   await Promise.all(batch);
+  options.onProgress?.(result.statistics.scanned, result.statistics.skipped);
   result.findings = [
     ...new Map(
       result.findings.map((finding) => [finding.id, finding]),
@@ -380,3 +399,5 @@ export async function scan(
   result.statistics.durationMs = Math.round(performance.now() - start);
   return result;
 }
+
+export { runBenchmark } from "./benchmark.js";

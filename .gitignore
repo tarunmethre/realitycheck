@@ -3,3 +3,10 @@ dist/
 coverage/
 realitycheck-reports/
 *.tgz
+
+.realitycheck/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example

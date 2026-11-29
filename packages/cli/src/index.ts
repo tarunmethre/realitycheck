@@ -1,8 +1,15 @@
 #!/usr/bin/env node
 import { Command, CommanderError, Option } from "commander";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { findProjectRoot, loadConfig, scan } from "@realitycheck/core";
+import {
+  findProjectRoot,
+  loadConfig,
+  runBenchmark,
+  scan,
+} from "@realitycheck/core";
 import { reporters } from "@realitycheck/reporter";
 import { rules } from "@realitycheck/rules";
 import { confidences, severities } from "@realitycheck/shared";
@@ -202,6 +209,74 @@ program
     process.stdout.write(
       `Node ${process.versions.node}\nConfiguration valid\nLoaded ${rules.length} built-in rules\n`,
     );
+  });
+
+program
+  .command("benchmark")
+  .description("Measure the built-in static rule fixtures")
+  .action(() => {
+    process.stdout.write(JSON.stringify(runBenchmark(), null, 2) + "\n");
+  });
+
+program
+  .command("dashboard")
+  .description(
+    "Start the loopback reporting interface from a built source checkout",
+  )
+  .option("--root <directory>", "authorize this scan directory")
+  .option("--port <port>", "local server port")
+  .action(async (flags: { root?: string; port?: string }) => {
+    const entry = fileURLToPath(
+      new URL("../../../apps/dashboard/server/index.mjs", import.meta.url),
+    );
+    if (
+      !(await lstat(entry).then(
+        (info) => info.isFile(),
+        () => false,
+      ))
+    ) {
+      throw new Error(
+        "Dashboard files are unavailable. Build the RealityCheck source workspace or use the static reporting commands.",
+      );
+    }
+    const args = [entry];
+    if (flags.root) args.push("--root", flags.root);
+    if (flags.port) args.push("--port", flags.port);
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(process.execPath, args, { stdio: "inherit" });
+      child.once("error", reject);
+      child.once("exit", (code, signal) => {
+        if (code === 0 || signal === "SIGINT" || signal === "SIGTERM")
+          resolve();
+        else
+          reject(
+            new Error("The dashboard stopped. Check the server message above."),
+          );
+      });
+    });
+  });
+
+program
+  .command("audit <url>")
+  .description("Passively observe a loopback application in Chromium")
+  .action(async (url: string) => {
+    const { auditUrl } = await import("@realitycheck/runtime");
+    process.stdout.write(JSON.stringify(await auditUrl(url), null, 2) + "\n");
+  });
+
+program
+  .command("verify <contract>")
+  .description("Run a YAML or JSON contract against a loopback application")
+  .option("--allow-interactions", "authorize configured browser interactions")
+  .action(async (file: string, flags: { allowInteractions?: boolean }) => {
+    const { parseContract, verifyContract } =
+      await import("@realitycheck/runtime");
+    const result = await verifyContract(
+      parseContract(await readFile(file, "utf8")),
+      flags,
+    );
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+    if (result.status === "failed") process.exitCode = 1;
   });
 
 try {

@@ -44,6 +44,7 @@ export interface ScanResult {
     scanned: number;
     skipped: number;
     durationMs: number;
+    ruleExecutions?: number;
   };
 }
 export type Reporter = (result: ScanResult) => string;
@@ -78,3 +79,6 @@ export const configSchema = z.strictObject({
     .default({ format: "terminal" }),
 });
 export type RealityCheckConfig = z.infer<typeof configSchema>;
+
+export { testResultSchema, testStatuses } from "./test-results.js";
+export type { TestRun, TestCase } from "./test-results.js";

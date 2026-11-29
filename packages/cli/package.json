@@ -17,7 +17,8 @@
     "@realitycheck/reporter": "workspace:*",
     "@realitycheck/rules": "workspace:*",
     "@realitycheck/shared": "workspace:*",
-    "commander": "^12.1.0"
+    "commander": "^12.1.0",
+    "@realitycheck/runtime": "workspace:*"
   },
   "bin": {
     "realitycheck": "dist/index.js"
