@@ -2,80 +2,76 @@
   <img src="docs/assets/wordmark.svg" alt="RealityCheck" width="290">
 </p>
 
-# Your app looks finished. Does it actually work?
+# RealityCheck
 
-RealityCheck is an MIT-licensed, local-first tool for finding incomplete functionality in JavaScript and TypeScript applications. Its CLI reports evidence for empty handlers, hardcoded analytics, placeholder links, swallowed exceptions and explicit implementation stubs. The dashboard lets you inspect findings, run RealityCheck's own tests and compare saved audits.
+Find incomplete behavior in JavaScript and TypeScript apps. RealityCheck scans source for evidence of unwired controls and placeholder logic, then lets you test specific behaviors in a local browser.
 
-![RealityCheck displaying the deliberately broken React example after a real static audit](docs/assets/dashboard-overview.png)
+[![CI](https://github.com/tarunmethre/realitycheck/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tarunmethre/realitycheck/actions/workflows/ci.yml)
+[![RealityBench](https://github.com/tarunmethre/realitycheck/actions/workflows/benchmark.yml/badge.svg?branch=main)](https://github.com/tarunmethre/realitycheck/actions/workflows/benchmark.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+[Quick start](#quick-start) · [What it checks](#what-it-checks) · [Documentation](#documentation) · [Contributing](CONTRIBUTING.md)
 
 ## Quick start
 
-Use Node.js 22.12+ on an LTS release line and pnpm 11.25.0. From a checkout or extracted source archive, run:
+Use Node.js on a supported LTS release (22.12 or later) and pnpm 11.25.0. RealityCheck is available from source.
 
 ```sh
+git clone https://github.com/tarunmethre/realitycheck.git
+cd realitycheck
 pnpm install --frozen-lockfile
 pnpm build
-pnpm realitycheck scan examples/broken-react-app
+pnpm realitycheck scan examples/broken-react-app --rules RC001
+```
+
+The first scan shows why the example's Save control does nothing.
+
+```text
+[HIGH] RC001 Empty event handler (confirmed, high confidence)
+src/main.jsx:16:15
+  onClick resolves to a callback with an empty body.
+```
+
+Scan a project you control with `pnpm realitycheck scan /path/to/project`. Use `--format json`, `sarif`, or `html` for reporting. See the [CLI reference](docs/cli-reference.md) for filters, exit codes, and machine-readable output.
+
+### Open the dashboard
+
+```sh
 pnpm realitycheck dashboard --root .
 ```
 
-Open the loopback address printed by the dashboard command. Select **New audit** and choose **Broken React example** for a reproducible walkthrough. The deliberately broken example produces five findings, while the comparison React app produces zero with the default rules.
+Open the address printed by the command. Choose **New audit → Broken React example** to inspect the results. The dashboard can compare saved scans, run RealityCheck's own Vitest suites, and display the results of application contracts.
 
-## CLI and dashboard
+![RealityCheck dashboard showing evidence from a scan of the broken React example](docs/assets/dashboard-overview.png)
 
-| Command                                                       | Purpose                                                              |
-| ------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `pnpm realitycheck scan ./src --ci`                           | Scan a file or subtree and fail CI on emitted high-severity findings |
-| `pnpm realitycheck scan . --format sarif`                     | Write SARIF to stdout                                                |
-| `pnpm realitycheck audit http://127.0.0.1:5173`               | Passively observe a local application in Chromium                    |
-| `pnpm realitycheck verify contract.yaml --allow-interactions` | Execute a local functionality contract                               |
-| `pnpm realitycheck dashboard --root .`                        | Launch the built local reporting workspace                           |
-| `pnpm realitycheck benchmark`                                 | Measure the labeled static fixtures                                  |
-| `pnpm realitycheck rules`                                     | List installed detection rules                                       |
-| `pnpm realitycheck explain RC001`                             | Open a rule's criteria and remediation                               |
-| `pnpm realitycheck init` / `doctor`                           | Create or validate configuration                                     |
+## What it checks
 
-For machine-readable stdout, call `node packages/cli/dist/index.js scan . --format json` directly. The dashboard imports this version 1 JSON, exports JSON and portable HTML, and provides searchable findings with rule, evidence and source location. Scans run under the directory authorized at launch. Its **Test results** workspace runs the repository's Vitest suites and normalizes actual machine-readable runner output.
+| Check                          | Evidence                                                              |
+| ------------------------------ | --------------------------------------------------------------------- |
+| Empty event handlers · RC001   | An interactive JSX event resolves to an empty local callback          |
+| Hardcoded analytics · RC002    | JSX renders a metric from recognizable static data                    |
+| Placeholder navigation · RC005 | A JSX link points to an empty destination or bare fragment            |
+| Silent failures · RC008        | A catch block has no statements or recognized suppression comment     |
+| Placeholder logic · RC010      | A function always throws an explicit implementation-placeholder error |
 
-![Actual Vitest execution in the RealityCheck test results workspace](docs/assets/dashboard-tests.png)
+A confirmed static finding establishes a property of the source. A runtime contract can verify a specific outcome, such as a value surviving reload or a download containing bytes. Runtime checks use HTTP loopback targets, block write requests and redirects, and require explicit authorization for browser interactions. [Run a browser check](docs/runtime-verification.md) · [Read the limitations](docs/limitations.md)
 
-## Evidence and coverage
-
-| Rule  | Observation                                                              |
-| ----- | ------------------------------------------------------------------------ |
-| RC001 | An interactive JSX event resolves to a local callback with an empty body |
-| RC002 | An analytics identifier displayed in JSX resolves to hardcoded data      |
-| RC005 | A JSX link has an empty href or bare fragment                            |
-| RC008 | A catch block has no statements or recognized suppression comment        |
-| RC010 | A function always throws an explicit implementation-placeholder error    |
-
-Confirmed static findings establish a source property. Runtime behavior needs an executed assertion tied to the desired outcome. RealityCheck's browser suite verifies the dashboard itself. JSON and YAML contracts can verify local DOM changes, reload persistence and downloads with explicit interaction authorization.
-
-RealityBench runs ten labeled rule–fixture pairs through the production rule implementations. These small fixtures measure regression behavior for known patterns. See [methodology](docs/benchmarking.md).
-
-## Architecture
-
-```mermaid
-flowchart LR
-  CLI --> Core[Core scanner]
-  UI[React dashboard] --> Server[Loopback server]
-  Server --> Core
-  Server --> Vitest
-  Server --> Runtime[Playwright runtime]
-  CLI --> Runtime
-  Server --> History[Local JSON records]
-  Core --> Parser[Babel parser]
-  Core --> Rules[Detection rules]
-  CLI --> Reporters
-  Server --> Reporters
-```
-
-React examples are tested. Next.js and Express manifests are recognized, with framework-specific route semantics still planned. See [architecture](ARCHITECTURE.md) and [limitations](docs/limitations.md).
+The bundled React examples exercise the supported patterns. Next.js and Express are recognized from manifests. Route analysis and broader framework support are planned. RealityBench measures the five rules on ten labeled regression fixtures. [Benchmark methodology](docs/benchmarking.md)
 
 ## Documentation
 
-- [Installation](docs/installation.md) · [Getting started](docs/getting-started.md) · [CLI reference](docs/cli-reference.md) · [Configuration](docs/configuration.md)
-- [Dashboard](docs/dashboard.md) · [Test results](docs/test-results.md) · [Detection rules](docs/detection-rules.md) · [Evidence model](docs/evidence-model.md)
-- [Runtime verification](docs/runtime-verification.md) · [Functionality contracts](docs/functionality-contracts.md) · [Benchmarking](docs/benchmarking.md)
-- [Custom rules](docs/custom-rules.md) · [AI agent skill](docs/ai-agent-integration.md) · [Troubleshooting](docs/troubleshooting.md) · [Release process](docs/releasing.md)
-- [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+| I want to…                                    | Start here                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Install and run my first scan                 | [Installation](docs/installation.md) · [Getting started](docs/getting-started.md)                                        |
+| Configure scans or use them in CI             | [CLI reference](docs/cli-reference.md) · [Configuration](docs/configuration.md)                                          |
+| Read and share reports                        | [Dashboard](docs/dashboard.md) · [Evidence model](docs/evidence-model.md)                                                |
+| Verify an application in Chromium             | [Runtime verification](docs/runtime-verification.md) · [Functionality contracts](docs/functionality-contracts.md)        |
+| Understand results or extend detection        | [Detection rules](docs/detection-rules.md) · [Custom rules](docs/custom-rules.md) · [Test results](docs/test-results.md) |
+| Use RealityCheck with an AI coding agent      | [Agent skill installation](docs/ai-agent-integration.md)                                                                 |
+| Troubleshoot or understand the implementation | [Troubleshooting](docs/troubleshooting.md) · [Architecture](ARCHITECTURE.md)                                             |
+
+## Contributing
+
+Start with a reproducible example, a documentation fix, or a positive and negative fixture for a rule. [Contribution guide](CONTRIBUTING.md) · [Open an issue](https://github.com/tarunmethre/realitycheck/issues/new/choose) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+Report security issues through the process in [SECURITY.md](SECURITY.md). RealityCheck is available under the [MIT license](LICENSE).

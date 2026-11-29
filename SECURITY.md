@@ -1,6 +1,6 @@
 # Security
 
-Report suspected security issues privately to a maintainer through the repository's private vulnerability reporting channel once enabled. Include a minimal reproduction with synthetic data.
+Use [GitHub private vulnerability reporting](https://github.com/tarunmethre/realitycheck/security/advisories/new) for suspected vulnerabilities. Include the affected version or commit, a minimal reproduction with synthetic data, and the impact you observed.
 
 Static scans read project files without loading project dependencies or executing project code. Built-in evidence omits raw source and request data. Treat generated reports as sensitive because they may contain project paths. Custom programmatic rules run with the caller's permissions. Do not register untrusted rules.
 

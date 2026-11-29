@@ -1,9 +1,35 @@
-# Contributing
+# Contributing to RealityCheck
 
-Install with Node.js 22 LTS and pnpm 11.25.0. Run `pnpm install --frozen-lockfile`, then `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test`.
+Documentation fixes, reproducible reports, and narrowly scoped detector improvements are welcome. Read the [code of conduct](CODE_OF_CONDUCT.md) before taking part.
 
-For rule changes, add a positive and negative case showing the intended evidence boundary. For a false positive, share a minimal sanitized source file, exact rule ID, command and expected result. Good first contributions include examples of valid empty callbacks with documented intent and cases where legitimate anchor navigation resembles a placeholder.
+## Set up a checkout
 
-Before a release, review the lockfile, run CI, pack each package with pnpm, and install the archives together in an isolated project to exercise the CLI executable. Package publication requires an explicit maintainer decision.
+Use Node.js on a supported LTS release (22.12 or later) and pnpm 11.25.0.
 
-For a first contribution, choose a narrow documented pattern and add one negative fixture before changing detection. Verify it with `pnpm test` and `pnpm realitycheck benchmark`. For dashboard changes, run the Chromium suite and check the keyboard and narrow-viewport flows described in the browser tests. See [custom rules](docs/custom-rules.md), [testing](docs/test-results.md) and [release preparation](docs/releasing.md).
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
+```
+
+Before opening a pull request, run the checks relevant to your change.
+
+| Change                | Checks                                                                        |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Docs                  | `pnpm docs:check` and `pnpm format:check`                                     |
+| CLI, scanner, or rule | `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm realitycheck benchmark` |
+| Dashboard or runtime  | `pnpm test`, then `pnpm exec playwright install chromium` and `pnpm test:e2e` |
+
+## Report an issue
+
+Pick the matching [issue form](https://github.com/tarunmethre/realitycheck/issues/new/choose). Include the command, RealityCheck commit or version, expected behavior, actual behavior, and a minimal sanitized example. For false positives, include the rule ID and why the code is legitimate. Use [private security reporting](SECURITY.md) for vulnerabilities.
+
+## Make a first contribution
+
+- Add a minimal valid case where a rule should suppress a finding.
+- Reproduce a documented workflow and clarify a missing instruction.
+- Add a small accessibility regression test for a dashboard interaction.
+
+For rule changes, pair a positive case with a negative one and describe what the rule can infer from the evidence. See [custom rules](docs/custom-rules.md) and [test conventions](docs/test-results.md).
+
+Keep pull requests focused and describe what you verified. The [release guide](docs/releasing.md) covers package checks and publication.
