@@ -14,6 +14,16 @@ npx --yes pnpm@11.25.0 realitycheck scan examples/broken-react-app
 
 Replace `examples/broken-react-app` with the path to your project when ready. Quote paths that contain spaces. The first invocation downloads pnpm through npm, and `&&` stops the sequence if a step fails.
 
+To open the dashboard after building, use:
+
+```sh
+npx --yes pnpm@11.25.0 realitycheck dashboard --root "/path/to/your/project"
+```
+
+Run the command from the RealityCheck checkout and replace the path with the project you want to audit. Open the local URL printed in the terminal. Select **New audit**, enter `.` to scan the directory passed to `--root`, and select **Run static audit**.
+
+If the dashboard build is missing, run the install and build commands above, then retry.
+
 ## Other issues
 
 - **Dashboard build missing** — run `pnpm build` at the checkout root. Use `--port 4180` if the default port is occupied.
