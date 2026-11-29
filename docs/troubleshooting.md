@@ -4,25 +4,23 @@
 
 If cloning succeeded but Bash reports `pnpm: command not found`, stay in the cloned `realitycheck` directory. Check `node --version` and `npm --version`. Use a supported Node.js LTS release at version 22.12 or later. If `npm` or `npx` is missing, install Node.js with npm first.
 
-Run the pinned pnpm version through `npx`:
+On an existing checkout, pull the latest changes first:
 
 ```sh
-npx --yes pnpm@11.25.0 install --frozen-lockfile &&
-npx --yes pnpm@11.25.0 build &&
-npx --yes pnpm@11.25.0 realitycheck scan examples/broken-react-app
+git pull --ff-only
+npm run setup
 ```
 
-Replace `examples/broken-react-app` with the path to your project when ready. Quote paths that contain spaces. The first invocation downloads pnpm through npm, and `&&` stops the sequence if a step fails.
-
-To open the dashboard after building, use:
+Then run a scan or launch the dashboard through npm:
 
 ```sh
-npx --yes pnpm@11.25.0 realitycheck dashboard --root "/path/to/your/project"
+npm run realitycheck -- scan "/path/to/your/project"
+npm run realitycheck -- dashboard --root "/path/to/your/project"
 ```
 
-Run the command from the RealityCheck checkout and replace the path with the project you want to audit. Open the local URL printed in the terminal. Select **New audit**, enter `.` to scan the directory passed to `--root`, and select **Run static audit**.
+Run both commands from the RealityCheck checkout. Replace the example path with your project's path. For the dashboard, open the printed URL, select **New audit**, enter `.` to scan the directory passed to `--root`, and select **Run static audit**.
 
-If the dashboard build is missing, run the install and build commands above, then retry.
+If the CLI or dashboard build is missing, rerun `npm run setup`. The initial setup downloads the pinned pnpm version through npm.
 
 ## Other issues
 

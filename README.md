@@ -14,17 +14,16 @@ Find incomplete behavior in JavaScript and TypeScript apps. RealityCheck scans s
 
 ## Quick start
 
-Use Node.js on a supported LTS release (22.12 or later) and pnpm 11.25.0. RealityCheck is available from source.
+Use Node.js on a supported LTS release (22.12 or later) with npm. RealityCheck is available from source.
 
 ```sh
 git clone https://github.com/tarunmethre/realitycheck.git
 cd realitycheck
-pnpm install --frozen-lockfile
-pnpm build
-pnpm realitycheck scan examples/broken-react-app --rules RC001
+npm run setup
+npm run realitycheck -- scan examples/broken-react-app --rules RC001
 ```
 
-If your terminal reports `pnpm: command not found`, see [Run pnpm through npx](docs/troubleshooting.md#pnpm-command-not-found).
+`npm run setup` installs dependencies with the pinned pnpm version through `npx` and builds RealityCheck. No global pnpm installation is needed.
 
 The first scan shows why the example's Save control does nothing.
 
@@ -34,12 +33,12 @@ src/main.jsx:16:15
   onClick resolves to a callback with an empty body.
 ```
 
-Scan a project you control with `pnpm realitycheck scan /path/to/project`. Use `--format json`, `sarif`, or `html` for reporting. See the [CLI reference](docs/cli-reference.md) for filters, exit codes, and machine-readable output.
+Scan a project you control with `npm run realitycheck -- scan /path/to/project`. Use `--format json`, `sarif`, or `html` for reporting. See the [CLI reference](docs/cli-reference.md) for filters, exit codes, and machine-readable output.
 
 ### Open the dashboard
 
 ```sh
-pnpm realitycheck dashboard --root .
+npm run realitycheck -- dashboard --root .
 ```
 
 Open the address printed by the command. Choose **New audit → Broken React example** to inspect the results. The dashboard can compare saved scans, run RealityCheck's own Vitest suites, and display the results of application contracts.

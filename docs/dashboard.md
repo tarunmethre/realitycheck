@@ -1,8 +1,8 @@
 # Dashboard
 
-Launch `pnpm realitycheck dashboard --root .` after building. The server listens on HTTP loopback. Select an existing directory relative to the authorized root and restrict audit scope by rules, severity or exclusion globs. Live progress counts analyzed and skipped files. An active scan can be cancelled while its worker is running.
+Launch `npm run realitycheck -- dashboard --root .` after building. The server listens on HTTP loopback. Select an existing directory relative to the authorized root and restrict audit scope by rules, severity or exclusion globs. Live progress counts analyzed and skipped files. An active scan can be cancelled while its worker is running.
 
-If your terminal reports `pnpm: command not found`, follow the [npx dashboard instructions](troubleshooting.md#pnpm-command-not-found).
+If your terminal reports `pnpm: command not found`, follow the [npm setup and dashboard instructions](troubleshooting.md#pnpm-command-not-found).
 
 Reports from local audits are persisted under the checkout's ignored `.realitycheck/` directory. Open a saved result in **Scan history** or compare two audits of the same path. Locations are the finding fingerprint, so moving code can change the comparison. Choose comparable rule and filter settings.
 
