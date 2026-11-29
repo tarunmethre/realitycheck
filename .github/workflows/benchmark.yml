@@ -16,7 +16,7 @@ jobs:
       - run: pnpm build
       - run: node packages/cli/dist/index.js benchmark > realitybench.json
       - run: node -e 'const r = require("./realitybench.json"); if (r.fp || r.fn || r.offTargetCount) process.exit(1)'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: realitybench
