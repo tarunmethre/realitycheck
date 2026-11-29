@@ -57,7 +57,7 @@ Open the address printed by the command. Choose **New audit → Broken React exa
 
 A confirmed static finding establishes a property of the source. A runtime contract can verify a specific outcome, such as a value surviving reload or a download containing bytes. Runtime checks use HTTP loopback targets, block write requests and redirects, and require explicit authorization for browser interactions. [Run a browser check](docs/runtime-verification.md) · [Read the limitations](docs/limitations.md)
 
-The bundled React examples exercise the supported patterns. Next.js and Express are recognized from manifests. Route analysis and broader framework support are planned. RealityBench measures the five rules on ten labeled regression fixtures. [Benchmark methodology](docs/benchmarking.md)
+The bundled React examples exercise the supported patterns. Next.js and Express are recognized from manifests. Route analysis and broader framework support are planned. RealityBench evaluates the five rules on 20 labeled regression fixtures and reports results by difficulty and framework. [Benchmark methodology](docs/benchmarking.md) · [Measured quality results](QUALITY_REPORT.md)
 
 ## Documentation
 

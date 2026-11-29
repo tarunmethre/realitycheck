@@ -4,3 +4,5 @@ pnpm-lock.yaml
 .realitycheck/
 playwright-report/
 test-results/
+
+coverage/

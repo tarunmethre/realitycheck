@@ -129,7 +129,7 @@ test("runs RealityBench and rejects unsafe paths and malformed reports", async (
     page.getByRole("heading", { name: "Confusion matrix" }),
   ).toBeVisible();
   await expect(
-    page.getByText("10 labeled cases", { exact: false }),
+    page.getByText("20 labeled cases", { exact: false }),
   ).toBeVisible();
   expect(
     (
