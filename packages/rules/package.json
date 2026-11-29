@@ -1,0 +1,19 @@
+{
+  "name": "@realitycheck/rules",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@realitycheck/parser": "workspace:*",
+    "@realitycheck/shared": "workspace:*"
+  }
+}
