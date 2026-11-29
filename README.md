@@ -24,6 +24,8 @@ pnpm build
 pnpm realitycheck scan examples/broken-react-app --rules RC001
 ```
 
+If your terminal reports `pnpm: command not found`, see [Run pnpm through npx](docs/troubleshooting.md#pnpm-command-not-found).
+
 The first scan shows why the example's Save control does nothing.
 
 ```text

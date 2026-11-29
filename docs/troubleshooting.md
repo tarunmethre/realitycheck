@@ -1,5 +1,21 @@
 # Troubleshooting
 
+## pnpm command not found
+
+If cloning succeeded but Bash reports `pnpm: command not found`, stay in the cloned `realitycheck` directory. Check `node --version` and `npm --version`. Use a supported Node.js LTS release at version 22.12 or later. If `npm` or `npx` is missing, install Node.js with npm first.
+
+Run the pinned pnpm version through `npx`:
+
+```sh
+npx --yes pnpm@11.25.0 install --frozen-lockfile &&
+npx --yes pnpm@11.25.0 build &&
+npx --yes pnpm@11.25.0 realitycheck scan examples/broken-react-app
+```
+
+Replace `examples/broken-react-app` with the path to your project when ready. Quote paths that contain spaces. The first invocation downloads pnpm through npm, and `&&` stops the sequence if a step fails.
+
+## Other issues
+
 - **Dashboard build missing** — run `pnpm build` at the checkout root. Use `--port 4180` if the default port is occupied.
 - **Directory refused** — pass a relative path within the directory authorized by `--root`. Symlinked scan paths are refused.
 - **No installed browser** — run `pnpm exec playwright install chromium` before the browser suite.
