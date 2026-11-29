@@ -15,7 +15,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: node packages/cli/dist/index.js benchmark > realitybench.json
-      - run: node -e 'const r = require("./realitybench.json"); if (r.fp || r.fn) process.exit(1)'
+      - run: node -e 'const r = require("./realitybench.json"); if (r.fp || r.fn || r.offTargetCount) process.exit(1)'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

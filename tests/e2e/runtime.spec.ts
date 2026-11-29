@@ -152,3 +152,81 @@ steps:
     await local.close();
   }
 });
+
+test("waits for delayed DOM evidence and separates missing elements from action timeouts", async () => {
+  const local = await serve((_req, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end(
+      '<main></main><script>setTimeout(() => { document.querySelector("main").innerHTML = "<h1>Ready</h1>"; }, 1200);</script>',
+    );
+  });
+  try {
+    const delayed = await verifyContract({
+      url: local.url,
+      name: "Delayed heading",
+      steps: [{ assert: "text", selector: "h1", equals: "Ready" }],
+    });
+    expect(delayed.status).toBe("verified");
+    const absent = await verifyContract({
+      url: local.url,
+      name: "Missing receipt",
+      steps: [{ assert: "text", selector: "#receipt", equals: "Paid" }],
+    });
+    expect(absent.status).toBe("failed");
+    expect(absent.steps[0]?.status).toBe("failed");
+  } finally {
+    await local.close();
+  }
+});
+
+test("confirms bad download output as a failed contract", async () => {
+  const local = await serve((_req, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end(
+      '<a id="empty" download="empty.csv" href="data:text/csv,">Empty</a><a id="wrong" download="report.txt" href="data:text/plain,content">Wrong suffix</a>',
+    );
+  });
+  try {
+    for (const selector of ["#empty", "#wrong"]) {
+      const result = await verifyContract(
+        {
+          url: local.url,
+          name: "CSV download",
+          steps: [
+            { action: "download", selector, extension: ".csv" },
+            { assert: "downloadExists" },
+          ],
+        },
+        { allowInteractions: true },
+      );
+      expect(result.status).toBe("failed");
+      expect(result.steps.map(({ status }) => status)).toEqual([
+        "failed",
+        "skipped",
+      ]);
+    }
+  } finally {
+    await local.close();
+  }
+});
+
+test("a reload on one page cannot verify persistence on another page", async () => {
+  const local = await serve((_req, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end('<input id="profile" value="Example">');
+  });
+  try {
+    const result = await verifyContract({
+      url: local.url,
+      name: "Persistence on different document",
+      steps: [
+        { action: "reload" },
+        { action: "navigate", path: "/other" },
+        { assert: "persistence", selector: "#profile", equals: "Example" },
+      ],
+    });
+    expect(result.status).toBe("failed");
+  } finally {
+    await local.close();
+  }
+});

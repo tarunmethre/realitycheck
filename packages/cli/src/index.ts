@@ -109,7 +109,9 @@ program
     const result = await scan(absolute, {
       config,
       exclude: flags.exclude,
-      ruleIds: flags.rules?.split(",").map((id) => id.trim()),
+      ...(flags.rules === undefined
+        ? {}
+        : { ruleIds: flags.rules.split(",").map((id) => id.trim()) }),
     });
     const minSeverity = flags.severity ? severities.indexOf(flags.severity) : 0;
     const minConfidence = flags.confidence

@@ -1,8 +1,9 @@
 import { performance } from "node:perf_hooks";
 import { parseSource } from "@realitycheck/parser";
 import { rules, runRule } from "@realitycheck/rules";
+import { advancedFixtures } from "./benchmark-fixtures.js";
 
-const fixtures = [
+const introductoryFixtures = [
   [
     "RC001",
     true,
@@ -45,6 +46,21 @@ const fixtures = [
   ],
 ] as const;
 
+const fixtures = [
+  ...introductoryFixtures.map(([id, expected, name, source], index) => ({
+    fixtureId: `basic-${index + 1}`,
+    id,
+    expected,
+    name,
+    source,
+    difficulty: "basic" as const,
+    framework: "react" as const,
+    expectedLine: expected ? 1 : null,
+    rationale: name,
+  })),
+  ...advancedFixtures,
+];
+
 function score(cases: { expected: boolean; detected: boolean }[]) {
   const tp = cases.filter(
     ({ expected, detected }) => expected && detected,
@@ -67,16 +83,24 @@ function score(cases: { expected: boolean; detected: boolean }[]) {
 export function runBenchmark() {
   const timestamp = new Date().toISOString();
   const start = performance.now();
-  const cases = fixtures.map(([id, expected, name, source]) => {
-    const rule = rules.find(({ id: candidate }) => candidate === id)!;
-    const file = "fixture.tsx";
-    const detected =
-      runRule(
-        rule,
-        { file, source, framework: "react", options: {} },
-        parseSource(source, file),
-      ).length > 0;
-    return { id, expected, detected, name, source };
+  const cases = fixtures.map((fixture) => {
+    const { id, source, framework, expected, expectedLine } = fixture;
+    const rule = rules.find(({ id: candidate }) => candidate === id);
+    if (!rule) throw new Error(`Unknown benchmark rule: ${id}`);
+    const file = framework === "react" ? "fixture.tsx" : "fixture.ts";
+    const matches = runRule(
+      rule,
+      { file, source, framework, options: {} },
+      parseSource(source, file),
+    );
+    const detected = expected
+      ? matches.some(({ line }) => line === expectedLine)
+      : matches.length > 0;
+    const observedLines = [...new Set(matches.map(({ line }) => line ?? null))];
+    const offTargetCount = expected
+      ? observedLines.filter((line) => line !== expectedLine).length
+      : 0;
+    return { ...fixture, detected, observedLines, offTargetCount };
   });
   const duration = performance.now() - start;
   return {
@@ -85,6 +109,19 @@ export function runBenchmark() {
     duration,
     averageDuration: duration / cases.length,
     ...score(cases),
+    offTargetCount: cases.reduce(
+      (total, fixture) => total + fixture.offTargetCount,
+      0,
+    ),
+    processPeakRssKiB: process.resourceUsage().maxRSS,
+    byDifficulty: (["basic", "advanced"] as const).map((difficulty) => ({
+      difficulty,
+      ...score(cases.filter((fixture) => fixture.difficulty === difficulty)),
+    })),
+    byFramework: (["react", "vanilla"] as const).map((framework) => ({
+      framework,
+      ...score(cases.filter((fixture) => fixture.framework === framework)),
+    })),
     byRule: rules.map(({ id }) => ({
       id,
       ...score(cases.filter((fixture) => fixture.id === id)),

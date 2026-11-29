@@ -21,3 +21,9 @@ See `tests/unit/rules.test.ts` for the rule test pattern. Use a Babel visitor th
 The React dashboard uses a Node HTTP server bound to loopback. Browser POST requests require a server-generated key and same-origin validation. An isolated worker runs the same core scanner as the CLI. Vitest starts from a fixed registry, with suite filtering instead of browser-supplied commands. Server-Sent Events deliver job updates and normalized results. Audit files use UUID names and writes are committed by atomic rename. The frontend validates imported reports and renders evidence as text.
 
 The runtime package runs Chromium with isolated storage. The CLI imports it only for runtime commands, and the dashboard runs it in a separate process. The runtime checks one authorized origin, blocks HTTP redirects and writes, and keeps only aggregate network counts and bounded assertion evidence.
+
+## Analysis and report boundaries
+
+The parser follows a bounded chain of same-file immutable bindings and transparent TypeScript wrappers. A rule decides whether the resolved syntax supports a finding. Imports, mutable bindings and cycles terminate resolution; the scanner does not execute source code or load the scanned project's dependencies.
+
+The shared package defines the scan report schema and derives its public TypeScript types from that schema. Dashboard imports and stored reports validate against it. The dashboard's import-specific finding limit and storage size limit are enforced at entry points. TypeScript builds enforce exact optional properties, explicit returns and switch fallthrough checks.

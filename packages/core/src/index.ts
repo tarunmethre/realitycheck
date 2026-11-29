@@ -6,6 +6,7 @@ import {
   extname,
   join,
   relative,
+  isAbsolute,
   resolve,
   sep,
 } from "node:path";
@@ -82,13 +83,21 @@ async function readLocal(
   } finally {
     await handle.close();
   }
+  return undefined;
 }
 
 export async function findProjectRoot(
   start: string,
   boundary?: string,
 ): Promise<string> {
-  let current = start;
+  const initial = resolve(start);
+  const limit = boundary === undefined ? undefined : resolve(boundary);
+  if (limit !== undefined) {
+    const path = relative(limit, initial);
+    if (path === ".." || path.startsWith(".." + sep) || isAbsolute(path))
+      throw new Error("The scan target is outside its boundary.");
+  }
+  let current = initial;
   for (;;) {
     for (const marker of [configName, ".git", "package.json"]) {
       const exists = await lstat(join(current, marker)).catch(
@@ -107,7 +116,8 @@ export async function findProjectRoot(
       }
     }
     const parent = dirname(current);
-    if (current === boundary || parent === current) return start;
+    if (current === limit) return limit;
+    if (parent === current) return initial;
     current = parent;
   }
 }
@@ -390,7 +400,7 @@ export async function scan(
     ).values(),
   ].sort(
     (a, b) =>
-      a.file!.localeCompare(b.file!) ||
+      (a.file ?? "").localeCompare(b.file ?? "") ||
       (a.line ?? 0) - (b.line ?? 0) ||
       (a.column ?? 0) - (b.column ?? 0) ||
       a.ruleId.localeCompare(b.ruleId),

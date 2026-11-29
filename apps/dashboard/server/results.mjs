@@ -15,7 +15,7 @@ function redact(value) {
     .slice(0, 3000);
 }
 
-export function normalizeResults(raw, root, metadata) {
+export function normalizeResults(raw, root, metadata, exitCode) {
   const cases = raw.testResults.flatMap((file) => {
     const source = relative(root, file.name).split(sep).join("/");
     const suite = source.startsWith("tests/unit/") ? "Unit" : "Integration";
@@ -50,5 +50,15 @@ export function normalizeResults(raw, root, metadata) {
       };
     });
   });
-  return { ...metadata, category: "internal", cases, success: raw.success };
+  return {
+    ...metadata,
+    category: "internal",
+    cases,
+    success:
+      raw.success === true &&
+      exitCode === 0 &&
+      cases.every(
+        ({ status }) => status !== "failed" && status !== "timed-out",
+      ),
+  };
 }

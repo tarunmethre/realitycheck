@@ -12,41 +12,49 @@ export const frameworks = ["react", "next", "express", "vanilla"] as const;
 export type Severity = (typeof severities)[number];
 export type Confidence = (typeof confidences)[number];
 export type Framework = (typeof frameworks)[number];
-export type FindingStatus =
-  "confirmed" | "suspected" | "unverified" | "verified";
+const findingStatuses = [
+  "confirmed",
+  "suspected",
+  "unverified",
+  "verified",
+] as const;
+export type FindingStatus = (typeof findingStatuses)[number];
 
-export interface Evidence {
-  kind: "ast" | "assertion" | "network" | "dom";
-  message: string;
-}
-export interface Finding {
-  id: string;
-  ruleId: string;
-  title: string;
-  description: string;
-  severity: Severity;
-  confidence: Confidence;
-  status: FindingStatus;
-  file?: string;
-  line?: number;
-  column?: number;
-  snippet?: string;
-  evidence: Evidence[];
-  recommendation: string;
-}
-export interface ScanResult {
-  schemaVersion: 1;
-  framework: Framework;
-  findings: Finding[];
-  diagnostics: { file: string; message: string }[];
-  statistics: {
-    discovered: number;
-    scanned: number;
-    skipped: number;
-    durationMs: number;
-    ruleExecutions?: number;
-  };
-}
+const evidenceSchema = z.object({
+  kind: z.enum(["ast", "assertion", "network", "dom"]),
+  message: z.string(),
+});
+const findingSchema = z.object({
+  id: z.string(),
+  ruleId: z.string(),
+  title: z.string(),
+  description: z.string(),
+  severity: z.enum(severities),
+  confidence: z.enum(confidences),
+  status: z.enum(findingStatuses),
+  file: z.string().optional(),
+  line: z.number().optional(),
+  column: z.number().optional(),
+  snippet: z.string().optional(),
+  evidence: z.array(evidenceSchema),
+  recommendation: z.string(),
+});
+export const scanResultSchema = z.object({
+  schemaVersion: z.literal(1),
+  framework: z.enum(frameworks),
+  findings: z.array(findingSchema),
+  diagnostics: z.array(z.object({ file: z.string(), message: z.string() })),
+  statistics: z.object({
+    discovered: z.number(),
+    scanned: z.number(),
+    skipped: z.number(),
+    durationMs: z.number(),
+    ruleExecutions: z.number().optional(),
+  }),
+});
+export type Evidence = z.infer<typeof evidenceSchema>;
+export type Finding = z.infer<typeof findingSchema>;
+export type ScanResult = z.infer<typeof scanResultSchema>;
 export type Reporter = (result: ScanResult) => string;
 
 const level = z.enum(["off", "warn", "error"]);

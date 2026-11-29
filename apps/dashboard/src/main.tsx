@@ -116,8 +116,8 @@ function Metric({
 }: {
   name: string;
   value: string | number;
-  foot?: string;
-  tone?: string;
+  foot?: string | undefined;
+  tone?: string | undefined;
 }) {
   return (
     <div className="metric">

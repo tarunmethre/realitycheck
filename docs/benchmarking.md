@@ -1,10 +1,11 @@
 # RealityBench
 
-`node packages/cli/dist/index.js benchmark` runs the same labeled fixtures used by the dashboard. Each case is a rule–source pair with a binary ground-truth label. Detection means the targeted production rule emitted at least one finding. Both positive and negative examples are included for each of five rules.
+Run `node packages/cli/dist/index.js benchmark` after building. It evaluates the same 20 labeled cases used by the dashboard, with one positive and one negative case per rule in each difficulty group.
 
-- True positive means a labeled defect was detected. False negative means it was missed.
-- False positive means the detector flagged a clear case. True negative means it stayed clear.
-- Precision is TP / (TP + FP). Recall is TP / (TP + FN). F1 is 2TP / (2TP + FP + FN).
-- Timing covers parsing and rule execution for the fixture set. It varies by machine and invocation.
+Each fixture defines the rule, source, expected outcome, framework and rationale. Positive cases also identify the expected source line. A positive counts as detected when the target rule emits a finding on that line. A negative counts as a false positive if the rule emits anywhere in the fixture. Findings at other lines in positive cases are tracked separately as `offTargetCount`. Repeated findings on the same line do not increase the score.
 
-Use the results as a small regression check. The selected samples establish neither real-world coverage nor comparative performance.
+- **Precision** is TP / (TP + FP). **Recall** is TP / (TP + FN). **F1** is 2TP / (2TP + FP + FN).
+- **Group results** show counts and metrics by rule, fixture difficulty, and framework classification.
+- **Duration** covers parsing and rule execution in the benchmark. Peak RSS describes the Node process lifetime, including startup, and is measured in KiB.
+
+These are curated regression fixtures with known labels. The advanced cases exercise realistic code paths within single files. No held-out suite, independently labeled corpus, cross-file accuracy claim, or comparison with other tools is included. See the [engineering quality report](../QUALITY_REPORT.md) for the before-and-after results on the same corpus.

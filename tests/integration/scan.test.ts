@@ -190,3 +190,50 @@ test("configured reports cannot escape the project via paths or symlinks", async
   await writeFile(config, JSON.stringify({ report: { outputDir: "reports" } }));
   expect(invoke("scan", ".", "--output").status).toBe(2);
 });
+
+test("a scan boundary limits parent lookup and refuses sibling targets", async () => {
+  const allowed = join(root, "allowed");
+  const child = join(allowed, "src");
+  const sibling = join(root, "sibling");
+  await mkdir(child, { recursive: true });
+  await mkdir(sibling);
+  await writeFile(join(root, "package.json"), '{"dependencies":{"react":"*"}}');
+  await writeFile(join(child, "app.tsx"), stub);
+  await writeFile(join(allowed, ".gitignore"), "src/app.tsx\n");
+  await expect(scan(sibling, { boundary: allowed })).rejects.toThrow(
+    /boundary/i,
+  );
+  const scoped = await scan(child, { boundary: allowed });
+  expect(scoped.framework).toBe("vanilla");
+  expect(scoped.statistics.discovered).toBe(0);
+});
+
+test("a Git root applies its ignore rules when scanning an explicit nested target", async () => {
+  await mkdir(join(root, ".git"));
+  await writeFile(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
+  await writeFile(join(root, ".gitignore"), "src/generated/\n");
+  const src = join(root, "src");
+  const generated = join(src, "generated");
+  await mkdir(generated, { recursive: true });
+  await writeFile(join(src, "keep.tsx"), stub);
+  const ignored = join(generated, "demo.tsx");
+  await writeFile(ignored, stub);
+
+  expect((await scan(join(src, "keep.tsx"))).findings).toEqual([
+    expect.objectContaining({ ruleId: "RC001", file: "src/keep.tsx" }),
+  ]);
+  expect((await scan(ignored)).statistics).toMatchObject({
+    discovered: 0,
+    scanned: 0,
+  });
+});
+
+test("malformed JSON config exits with a safe diagnostic", async () => {
+  const config = join(root, "realitycheck.config.json");
+  await writeFile(config, '{"token":"private-example-value"');
+  const result = invoke("scan", ".", "--format", "json");
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("expected valid JSON");
+  expect(result.stderr).not.toContain("private-example-value");
+});
