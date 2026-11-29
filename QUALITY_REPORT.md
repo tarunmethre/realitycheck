@@ -6,12 +6,12 @@ Baseline commit `0482131`. This milestone addresses confirmed correctness issues
 
 | Metric                                                        |      Before |       After |
 | ------------------------------------------------------------- | ----------: | ----------: |
-| Passing Vitest tests                                          |          23 |          33 |
+| Passing Vitest tests                                          |          23 |          35 |
 | Passing Chromium tests                                        |           6 |           9 |
 | Failing tests in each revision's own suite                    |           0 |           0 |
 | Newly added regressions failing when run against the baseline |          10 |           0 |
-| Line coverage for critical compiled analysis modules          |      89.20% |      89.71% |
-| Branch coverage for the same modules                          |      79.41% |      79.88% |
+| Line coverage for critical compiled analysis modules          |      89.20% |      91.90% |
+| Branch coverage for the same modules                          |      79.41% |      82.96% |
 | Function coverage for the same modules                        |      98.18% |      98.48% |
 | Mutation score                                                | Unavailable | Unavailable |
 | Built-in benchmark cases                                      |          10 |          20 |
@@ -28,7 +28,9 @@ The two confirmed findings are the empty callback and implementation stub in the
 
 The comparison uses the new fixture set at both revisions without relabeling. The fixtures were written during development and are not held out. The timing records one local Linux run on Node.js 22.23.1. No performance improvement is inferred from this small sample. The latest benchmark recorded a process-lifetime peak RSS of 101,056 KiB.
 
-Coverage is collected by Vitest's V8 provider for the emitted scanner, parser, rules and benchmark modules. It does not measure the dashboard, runtime/browser coverage, or subprocess execution. The production dependency audit returned zero advisories at execution time. CI collects the JSON summary and enforces 89% line and 79% branch floors based on the measured baseline. The 90% line and 85% branch goals remain open, as does the mutation score goal. [Vitest coverage documentation](https://vitest.dev/guide/coverage)
+Coverage is collected by Vitest's V8 provider for the emitted scanner, parser, rules and benchmark modules. It does not measure the dashboard, runtime/browser coverage, or subprocess execution. The production dependency audit returned zero advisories at execution time. CI collects the JSON summary and enforces 89% line and 79% branch floors based on the measured baseline. The local aggregate clears the 90% line goal. The 85% branch and mutation score goals remain open. [Vitest coverage documentation](https://vitest.dev/guide/coverage)
+
+The first hosted PR check passed all 33 tests but measured 88.78% line coverage. Two additional regressions cover Git-root ignore handling and the CLI diagnostic for malformed JSON configuration. The coverage floor was retained. [Initial hosted CI run](https://github.com/tarunmethre/realitycheck/actions/runs/46284767763)
 
 ## Changes and regression evidence
 

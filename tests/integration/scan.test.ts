@@ -207,3 +207,33 @@ test("a scan boundary limits parent lookup and refuses sibling targets", async (
   expect(scoped.framework).toBe("vanilla");
   expect(scoped.statistics.discovered).toBe(0);
 });
+
+test("a Git root applies its ignore rules when scanning an explicit nested target", async () => {
+  await mkdir(join(root, ".git"));
+  await writeFile(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
+  await writeFile(join(root, ".gitignore"), "src/generated/\n");
+  const src = join(root, "src");
+  const generated = join(src, "generated");
+  await mkdir(generated, { recursive: true });
+  await writeFile(join(src, "keep.tsx"), stub);
+  const ignored = join(generated, "demo.tsx");
+  await writeFile(ignored, stub);
+
+  expect((await scan(join(src, "keep.tsx"))).findings).toEqual([
+    expect.objectContaining({ ruleId: "RC001", file: "src/keep.tsx" }),
+  ]);
+  expect((await scan(ignored)).statistics).toMatchObject({
+    discovered: 0,
+    scanned: 0,
+  });
+});
+
+test("malformed JSON config exits with a safe diagnostic", async () => {
+  const config = join(root, "realitycheck.config.json");
+  await writeFile(config, '{"token":"private-example-value"');
+  const result = invoke("scan", ".", "--format", "json");
+  expect(result.status).toBe(2);
+  expect(result.stdout).toBe("");
+  expect(result.stderr).toContain("expected valid JSON");
+  expect(result.stderr).not.toContain("private-example-value");
+});
