@@ -60,8 +60,8 @@ export function runRule(
         confidence,
         status,
         file: input.file,
-        line,
-        column,
+        ...(line === undefined ? {} : { line }),
+        ...(column === undefined ? {} : { column }),
         evidence: [{ kind: "ast", message }],
         recommendation: rule.recommendation,
       });
@@ -112,10 +112,23 @@ const emptyHandler = defineRule({
             ))
         )
           return;
+        const attributes = path.parentPath.node.attributes;
+        const later = attributes.slice(attributes.indexOf(path.node) + 1);
+        if (
+          later.some(
+            (attribute) =>
+              t.isJSXSpreadAttribute(attribute) ||
+              (t.isJSXAttribute(attribute) &&
+                t.isJSXIdentifier(attribute.name, { name: name.name })),
+          )
+        )
+          return;
+
         const value = jsxValue(path);
         const handler = value && resolveBinding(value);
         if (
           handler?.isFunction() &&
+          handler.node.params.every((parameter) => t.isIdentifier(parameter)) &&
           t.isBlockStatement(handler.node.body) &&
           handler.node.body.body.length === 0 &&
           handler.node.body.directives.length === 0
@@ -315,7 +328,7 @@ const businessStub = defineRule({
         ) {
           report(
             statement,
-            "Every call reaches an explicit implementation-placeholder exception.",
+            "The function body unconditionally throws an explicit implementation-placeholder exception.",
             "high",
             "confirmed",
           );

@@ -244,6 +244,9 @@ async function run(url: URL, contract?: Contract): Promise<RuntimeResult> {
       result.pageErrors++;
     });
     page.on("dialog", (dialog) => void dialog.dismiss().catch(() => {}));
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame()) reloaded = false;
+    });
 
     const check = async (assertion: Extract<Step, { assert: string }>) => {
       switch (assertion.assert) {
@@ -337,12 +340,11 @@ async function run(url: URL, contract?: Contract): Promise<RuntimeResult> {
                 .toLowerCase()
                 .endsWith(step.extension.toLowerCase()));
           if (!downloaded)
-            throw new Error(
-              "Download was empty or its extension did not match.",
-            );
+            return "The download was empty or its extension did not match.";
           break;
         }
       }
+      return undefined;
     }
 
     try {
@@ -383,19 +385,24 @@ async function run(url: URL, contract?: Contract): Promise<RuntimeResult> {
           if (assertion) {
             const deadline = performance.now() + 3000;
             let matched = false;
-            while (
-              !(matched = await check(step)) &&
-              performance.now() < deadline
-            )
+            do {
+              try {
+                matched = await check(step);
+              } catch (error) {
+                if (!(error instanceof errors.TimeoutError)) throw error;
+              }
+              if (matched || performance.now() >= deadline) break;
               await delay(75);
+            } while (performance.now() < deadline);
             evidence.status = matched ? "passed" : "failed";
             evidence.observation = matched
               ? "The observed outcome matched."
               : "The expected outcome was not observed within the assertion window.";
           } else {
-            await action(step);
-            evidence.status = "passed";
-            evidence.observation = "The browser completed the action.";
+            const mismatch = await action(step);
+            evidence.status = mismatch ? "failed" : "passed";
+            evidence.observation =
+              mismatch ?? "The browser completed the action.";
           }
         } catch (error) {
           evidence.status =

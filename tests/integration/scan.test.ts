@@ -190,3 +190,20 @@ test("configured reports cannot escape the project via paths or symlinks", async
   await writeFile(config, JSON.stringify({ report: { outputDir: "reports" } }));
   expect(invoke("scan", ".", "--output").status).toBe(2);
 });
+
+test("a scan boundary limits parent lookup and refuses sibling targets", async () => {
+  const allowed = join(root, "allowed");
+  const child = join(allowed, "src");
+  const sibling = join(root, "sibling");
+  await mkdir(child, { recursive: true });
+  await mkdir(sibling);
+  await writeFile(join(root, "package.json"), '{"dependencies":{"react":"*"}}');
+  await writeFile(join(child, "app.tsx"), stub);
+  await writeFile(join(allowed, ".gitignore"), "src/app.tsx\n");
+  await expect(scan(sibling, { boundary: allowed })).rejects.toThrow(
+    /boundary/i,
+  );
+  const scoped = await scan(child, { boundary: allowed });
+  expect(scoped.framework).toBe("vanilla");
+  expect(scoped.statistics.discovered).toBe(0);
+});

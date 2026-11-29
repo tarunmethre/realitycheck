@@ -35,11 +35,41 @@ export function visitSource(
 export function resolveBinding(
   path: NodePath<Node | null | undefined>,
 ): NodePath<Node | null | undefined> | undefined {
-  if (!path.isIdentifier()) return path;
-  const binding = path.scope.getBinding(path.node.name);
-  if (!binding?.constant) return undefined;
-  if (binding.path.isFunctionDeclaration()) return binding.path;
-  if (!binding.path.isVariableDeclarator() || binding.kind !== "const")
-    return undefined;
-  return binding.path.get("init") as NodePath;
+  const visited = new Set<Node>();
+  let current = path;
+  for (let depth = 0; depth < 32; depth++) {
+    if (
+      current.isTSAsExpression() ||
+      current.isTSSatisfiesExpression() ||
+      current.isTSTypeAssertion() ||
+      current.isTSNonNullExpression()
+    ) {
+      const expression = current.get("expression");
+      if (Array.isArray(expression)) return undefined;
+      current = expression;
+      continue;
+    }
+    if (!current.isIdentifier()) return current;
+    const declaration = current.scope.getBinding(current.node.name);
+    if (!declaration?.constant || visited.has(declaration.path.node))
+      return undefined;
+    visited.add(declaration.path.node);
+    if (declaration.path.isFunctionDeclaration()) return declaration.path;
+    if (
+      !declaration.path.isVariableDeclarator() ||
+      declaration.kind !== "const" ||
+      !declaration.path.get("id").isIdentifier()
+    )
+      return undefined;
+    const init = declaration.path.get("init");
+    if (
+      !init.node ||
+      init.node.end == null ||
+      current.node.start == null ||
+      init.node.end > current.node.start
+    )
+      return undefined;
+    current = init;
+  }
+  return undefined;
 }

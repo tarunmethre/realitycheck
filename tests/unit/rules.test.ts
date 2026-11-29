@@ -71,3 +71,51 @@ test.each(examples)(
 test.each(["js", "jsx", "ts", "tsx", "mjs", "cjs"])("parses .%s", (ext) => {
   expect(parseSource("const item = 42;", `sample.${ext}`).type).toBe("File");
 });
+
+test.each([
+  [
+    "immutable alias chain",
+    "const noop = () => {}; const a = noop; const b = a; <button onClick={b}/>;",
+    1,
+  ],
+  [
+    "typed alias",
+    "const noop = () => {}; const a = noop as () => void; <button onClick={a}/>;",
+    1,
+  ],
+  ["cycle", "const a = b; const b = a; <button onClick={b}/>;", 0],
+  [
+    "default initializer",
+    "const save = (event = perform()) => {}; <button onClick={save}/>;",
+    0,
+  ],
+  [
+    "destructuring parameter",
+    "const save = ({value}) => {}; <button onClick={save}/>;",
+    0,
+  ],
+  [
+    "later prop spread",
+    "const save = () => {}; <button onClick={save} {...props}/>;",
+    0,
+  ],
+  [
+    "earlier prop spread",
+    "const save = () => {}; <button {...props} onClick={save}/>;",
+    1,
+  ],
+  [
+    "import through alias",
+    "import { save } from './module'; const handler = save; <button onClick={handler}/>;",
+    0,
+  ],
+])("RC001 handles %s", (_name, source, count) => {
+  const file = "handler.tsx";
+  expect(
+    runRule(
+      rules[0],
+      { file, source, framework: "react", options: {} },
+      parseSource(source, file),
+    ),
+  ).toHaveLength(count);
+});

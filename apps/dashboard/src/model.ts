@@ -2,44 +2,10 @@ import type { ScanResult, Severity, TestRun } from "@realitycheck/shared";
 export { testStatuses as statuses } from "@realitycheck/shared";
 export type { TestRun, TestCase } from "@realitycheck/shared";
 import type { RuntimeResult } from "@realitycheck/runtime";
-import { z } from "zod";
+import { scanResultSchema } from "@realitycheck/shared";
 
-const levels = ["info", "low", "medium", "high", "critical"] as const;
-export const reportSchema = z.object({
-  schemaVersion: z.literal(1),
-  framework: z.enum(["react", "next", "express", "vanilla"]),
-  findings: z
-    .array(
-      z.object({
-        id: z.string(),
-        ruleId: z.string(),
-        title: z.string(),
-        description: z.string(),
-        severity: z.enum(levels),
-        confidence: z.enum(["high", "medium", "low"]),
-        status: z.enum(["confirmed", "suspected", "unverified", "verified"]),
-        file: z.string().optional(),
-        line: z.number().optional(),
-        column: z.number().optional(),
-        snippet: z.string().optional(),
-        evidence: z.array(
-          z.object({
-            kind: z.enum(["ast", "assertion", "network", "dom"]),
-            message: z.string(),
-          }),
-        ),
-        recommendation: z.string(),
-      }),
-    )
-    .max(25_000),
-  diagnostics: z.array(z.object({ file: z.string(), message: z.string() })),
-  statistics: z.object({
-    discovered: z.number(),
-    scanned: z.number(),
-    skipped: z.number(),
-    durationMs: z.number(),
-    ruleExecutions: z.number().optional(),
-  }),
+export const reportSchema = scanResultSchema.extend({
+  findings: scanResultSchema.shape.findings.max(25_000),
 });
 export type Audit = {
   id: string;

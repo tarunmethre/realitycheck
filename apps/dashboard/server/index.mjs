@@ -27,7 +27,11 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { runBenchmark } from "@realitycheck/core";
 import { rules } from "@realitycheck/rules";
-import { severities, testResultSchema } from "@realitycheck/shared";
+import {
+  severities,
+  scanResultSchema,
+  testResultSchema,
+} from "@realitycheck/shared";
 import { reporters } from "@realitycheck/reporter";
 import { normalizeResults, suites } from "./results.mjs";
 
@@ -98,7 +102,7 @@ async function restore() {
         Array.isArray(saved.report?.findings) &&
         saved.report?.statistics
       ) {
-        audits.push(saved);
+        audits.push({ ...saved, report: scanResultSchema.parse(saved.report) });
       }
     } catch {
       console.warn("Ignored an unreadable local dashboard record.");
@@ -319,7 +323,7 @@ function startTests(mode) {
   child.on("error", () => {
     if (runner === child) finish("failed", "Vitest could not start.");
   });
-  child.on("close", async () => {
+  child.on("close", async (exitCode, signal) => {
     clearTimeout(timer);
     try {
       if (runner !== child) return;
@@ -330,19 +334,33 @@ function startTests(mode) {
         throw new Error("Invalid Vitest report");
       const raw = JSON.parse(await readFile(output, "utf8"));
       const result = testResultSchema.parse(
-        normalizeResults(raw, repo, {
-          timestamp: startedAt,
-          duration: Date.now() - Date.parse(startedAt),
-          mode,
-          log,
-          commit: await gitCommit(repo),
-        }),
+        normalizeResults(
+          raw,
+          repo,
+          {
+            timestamp: startedAt,
+            duration: Date.now() - Date.parse(startedAt),
+            mode,
+            log,
+            commit: await gitCommit(repo),
+          },
+          exitCode,
+        ),
       );
       await store("tests.json", result);
       testRun = result;
+      const hasFailedCases = result.cases.some(
+        ({ status }) => status === "failed" || status === "timed-out",
+      );
+      const runnerFailure =
+        signal !== null || (exitCode !== 0 && !hasFailedCases);
       finish(
-        "completed",
-        result.success ? "Vitest passed" : "Vitest reported failures",
+        runnerFailure ? "failed" : "completed",
+        runnerFailure
+          ? "Vitest stopped without a normal test result."
+          : result.success
+            ? "Vitest passed"
+            : "Vitest reported failures",
       );
     } catch {
       if (runner === child)
